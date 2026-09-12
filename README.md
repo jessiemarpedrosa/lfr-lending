@@ -18,6 +18,7 @@ Custom coded features/pages are:
 
 ## Reports
 - daily-transactions.php - Reports for daily transactions and have the ability to print in PDF
+- delinquent-customer-reports.php - Delinquency reports tracking consecutive unpaid collection days (excluding Sundays), follow-up CRM actions (Call Date, Promise to Pay Date, Memo), and top urgent follow-ups alert table.
 
 
 ## Demand Letters

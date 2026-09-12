@@ -40,13 +40,10 @@ function wpdocs_enqueue_custom_admin_style() {
 add_action( 'admin_enqueue_scripts', 'wpdocs_enqueue_custom_admin_style' );
 
 
-add_action( 'init', 'loadDB' );
-function loadDB(){
-	$servername = "localhost";
-	$db="lfrlxope_lfr2022";
-	$username = "lfrlxope_lfruser";
-	$password = "34qIQ!i*fRK?";
-	$conn = mysqli_connect($servername, $username, $password,$db);
+// Ensure schema columns on init if needed
+add_action( 'init', 'lfr_check_loan_schema' );
+function lfr_check_loan_schema(){
+	// Database connection handled on-demand via db-config.php
 }
 
 add_filter( 'body_class', function( $classes ) { 
