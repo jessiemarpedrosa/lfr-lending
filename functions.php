@@ -108,3 +108,62 @@ function track_dl2_print() {
 		wp_send_json_error('Invalid loan ID');
 	}
 }
+
+// Semaphore SMS: daily scan for loans that just became fully paid/closed.
+// Dry-run only unless SEMAPHORE_LIVE_MODE is set to true in wp-config.php.
+add_action('lfr_check_paid_loans_sms_cron', 'lfr_run_paid_loan_sms_check');
+if (!wp_next_scheduled('lfr_check_paid_loans_sms_cron')) {
+	wp_schedule_event(time(), 'daily', 'lfr_check_paid_loans_sms_cron');
+}
+
+function lfr_run_paid_loan_sms_check() {
+	include get_stylesheet_directory() . '/includes/db-config.php';
+	include get_stylesheet_directory() . '/includes/semaphore-sms.php';
+	include get_stylesheet_directory() . '/includes/loan-paid-sms.php';
+
+	lfr_ensure_sms_logs_table($conn);
+	lfr_process_paid_loan_notifications($conn);
+
+	mysqli_close($conn);
+}
+
+// Semaphore SMS: also react instantly when a loan is edited via wpDataTables (modal editor
+// or Excel-mode), instead of waiting for the daily cron above. Note: the plugin's real hook
+// name has a typo baked in ("frontent", not "frontend") - verified against the installed
+// plugin source, not assumed. We re-query the edited row directly rather than trusting the
+// hook's $formData (its values are pre-quoted for SQL, e.g. status arrives as "'Closed'"
+// including the quote characters) - this also avoids needing to know wpDataTables' internal
+// numeric table ID: if the edited row's id exists in lfr_loans, it was a loans edit.
+add_action('wpdatatables_after_frontent_edit_row', 'lfr_on_wpdatatable_modal_row_edited', 10, 3);
+add_action('wpdatatables_excel_after_frontent_edit_row', 'lfr_on_wpdatatable_excel_row_edited', 10, 5);
+
+function lfr_on_wpdatatable_modal_row_edited($formData, $idVal, $tableId) {
+	lfr_maybe_notify_paid_loan_from_wpdatatable_edit((int) $idVal);
+}
+
+function lfr_on_wpdatatable_excel_row_edited($tableId, $cellIdValue, $cellData, $qActionFlag, $sqlLastError) {
+	lfr_maybe_notify_paid_loan_from_wpdatatable_edit((int) $cellIdValue);
+}
+
+function lfr_maybe_notify_paid_loan_from_wpdatatable_edit($row_id) {
+	if ($row_id <= 0) {
+		return;
+	}
+
+	include get_stylesheet_directory() . '/includes/db-config.php';
+
+	$check = mysqli_query($conn, "SELECT id FROM lfr_loans WHERE id = $row_id LIMIT 1");
+	if (!$check || mysqli_num_rows($check) === 0) {
+		// Edit was on a different wpDataTable (Customers, Transactions, etc.), not Loans - ignore.
+		mysqli_close($conn);
+		return;
+	}
+
+	include get_stylesheet_directory() . '/includes/semaphore-sms.php';
+	include get_stylesheet_directory() . '/includes/loan-paid-sms.php';
+
+	lfr_ensure_sms_logs_table($conn);
+	lfr_process_paid_loan_notifications($conn); // Idempotent - only newly-qualifying, not-yet-notified loans go out
+
+	mysqli_close($conn);
+}
