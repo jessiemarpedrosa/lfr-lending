@@ -8,7 +8,34 @@ get_header();
 ?>
 
 <main id="primary" class="site-main delinquent-reports-page" role="main">
-	
+
+	<div id="lfrReportLoadingOverlay" class="lfrReportLoadingOverlay">
+		<div class="lfrReportLoadingBox">
+			<i class="fa fa-spinner fa-spin lfrReportLoadingIcon"></i>
+			<p>Loading delinquent customer reports, please wait&hellip;</p>
+		</div>
+	</div>
+	<style>
+	.lfrReportLoadingOverlay {
+		position: fixed;
+		top: 0; left: 0; right: 0; bottom: 0;
+		background: rgba(255, 255, 255, 0.94);
+		z-index: 99999;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+	.lfrReportLoadingBox { text-align: center; }
+	.lfrReportLoadingIcon { font-size: 42px; color: #0d6efd; }
+	.lfrReportLoadingBox p { margin-top: 14px; font-weight: 600; color: #333; }
+	</style>
+	<?php
+	// Flush the overlay to the browser now, before the slow report queries below run,
+	// so the user sees a loading state instead of a blank tab while PHP blocks on the DB.
+	if ( function_exists( 'ob_flush' ) ) { @ob_flush(); }
+	@flush();
+	?>
+
 	<?php
 	while ( have_posts() ) :
 		the_post();
@@ -732,6 +759,9 @@ body.page-delinquent-customer-reports .container {
 
 <script>
 jQuery(function($) {
+
+    // Report tables have finished rendering by this point, so dismiss the loading overlay.
+    $('#lfrReportLoadingOverlay').fadeOut(250, function() { $(this).remove(); });
 
     // When Promise to Pay Date changes, auto-suggest Follow-up Call Date if empty
     $(document).on('change', '.input-promise-date', function() {
