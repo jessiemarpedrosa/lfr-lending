@@ -13,6 +13,7 @@
 			width: '50vw',
 			screenZindex: '9998',
 		});
+		window.lfrSlideOutPanel = slideOutPanel;
 	}
 
 
