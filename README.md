@@ -2,7 +2,7 @@
 
 Updated: Dec 04, 2026
 
-This is a small web app for Micro Lending that consist of Customers, Loans, Transactions and other details relevant to them.
+A small web app for managing micro lending. It keeps track of customers, loans, transactions and collectors, and includes reports, demand letters and SMS notifications.
 
 This uses wpDataTable plugin to display the data and use the filter functionalities of the plugin.
 
