@@ -1,5 +1,7 @@
 # WP Theme - Small Web App for Micro Lending
 
+Updated: Dec 04, 2026
+
 This is a small web app for Micro Lending that consist of Customers, Loans, Transactions and other details relevant to them.
 
 This uses wpDataTable plugin to display the data and use the filter functionalities of the plugin.
